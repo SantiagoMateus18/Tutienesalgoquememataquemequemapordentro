@@ -60,7 +60,9 @@ npm run preview
 
 - `P`: LAB / PERFORMANCE.
 - `R`: reset.
+- `F`: inicia o detiene el movimiento gradualmente.
 - `1..5`: escenarios de exploración.
+- Mantén `L` para generar mini explosiones en el cursor; después de 3 segundos produce una explosión mayor.
 - puntero: mueve el atractor sobre el plano Z=0.
 - espacio (PERFORMANCE): invierte temporalmente el signo de la fuerza radial.
 

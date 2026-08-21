@@ -29,12 +29,13 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
     const p = positionBuffer.element(i);
     const v = velocityBuffer.element(i);
 
-    const r1 = hash(i.add(uint(11)));
-    const r2 = hash(i.add(uint(23)));
-    const r3 = hash(i.add(uint(37)));
     const r4 = hash(i.add(uint(53)));
     const r5 = hash(i.add(uint(71)));
     const r6 = hash(i.add(uint(89)));
+
+    const r1 = hash(i.add(uint(11)));
+    const r2 = hash(i.add(uint(23)));
+    const r3 = hash(i.add(uint(37)));
 
     p.assign(vec3(r1, r2, r3).sub(0.5).mul(params.boundsSize.mul(0.45)));
     v.assign(vec3(r4, r5, r6).sub(0.5).mul(params.initialSpeed));
@@ -47,8 +48,11 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
     const p = positionBuffer.element(instanceIndex);
     const v = velocityBuffer.element(instanceIndex);
 
-    const dt = params.dt.mul(params.timeScale);
+    const dt = params.dt.mul(params.timeScale).mul(params.motionBlend);
     const force = vec3(0.0).toVar();
+
+    // Smoothly ramp velocity with the global start/stop control.
+    v.mulAssign(params.motionBlend);
 
     // 1) CONSTANT / WIND FORCE
     force.addAssign(params.wind.mul(params.windEnabled));
@@ -70,6 +74,21 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
 
     // 4) LINEAR DRAG: F = -c v
     force.addAssign(v.mul(params.dragCoefficient).mul(params.dragEnabled).mul(-1.0));
+
+    // L creates a short radial impulse around the cursor attractor.
+    const fromExplosion = p.sub(params.attractor);
+    const explosionDistance = max(fromExplosion.length(), params.softening);
+    const explosionDirection = fromExplosion.div(explosionDistance);
+    const explosionSafeRadius = max(params.explosionRadius, params.softening);
+    const explosionFalloff = params.explosionRadius
+      .sub(explosionDistance)
+      .div(explosionSafeRadius)
+      .clamp(0.0, 1.0);
+    const explosionForce = explosionDirection
+      .mul(params.explosionStrength)
+      .mul(explosionFalloff)
+      .mul(params.explosionActive);
+    force.addAssign(explosionForce);
 
     // INTEGRATION ---------------------------------------------------------
     // Unit mass: a = F. Semi-implicit Euler: update v, then p.
@@ -101,8 +120,8 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
   material.colorNode = Fn(() => {
     const speed = velocityBuffer.toAttribute().length();
     const t = speed.div(params.maxSpeed).clamp(0.0, 1.0);
-    const slow = color('#46a6ff');
-    const fast = color('#ffb35a');
+    const slow = color('#8b5cf6');
+    const fast = color('#ff4fd8');
     return vec4(mix(slow, fast, t), 1.0);
   })();
 

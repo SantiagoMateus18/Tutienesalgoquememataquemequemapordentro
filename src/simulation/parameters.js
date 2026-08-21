@@ -11,6 +11,10 @@ export function createParameters() {
     maxSpeed: uniform(5.0),
     boundsSize: uniform(10.0),
     particleSize: uniform(0.035),
+    motionBlend: uniform(0.0),
+    explosionRadius: uniform(0.0),
+    explosionStrength: uniform(0.0),
+    explosionActive: uniform(0.0),
 
     windEnabled: uniform(0.0),
     wind: uniform(new THREE.Vector3(0.0, 0.0, 0.0)),

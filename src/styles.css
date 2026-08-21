@@ -1,12 +1,17 @@
 :root {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #f2f2f2;
-  background: #050607;
+  color: #f5efff;
+  background: #090313;
 }
 
 * { box-sizing: border-box; }
 html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { background: #050607; }
+body {
+  background:
+    radial-gradient(circle at 75% 20%, rgba(126, 34, 206, .22), transparent 30%),
+    radial-gradient(circle at 18% 80%, rgba(219, 39, 119, .14), transparent 28%),
+    #090313;
+}
 canvas { display: block; width: 100%; height: 100%; }
 
 .panel {
@@ -17,16 +22,16 @@ canvas { display: block; width: 100%; height: 100%; }
   max-height: calc(100vh - 28px);
   overflow: auto;
   padding: 14px;
-  border: 1px solid rgba(255,255,255,.16);
+  border: 1px solid rgba(216, 180, 254, .24);
   border-radius: 12px;
-  background: rgba(8, 10, 12, .86);
+  background: rgba(22, 8, 38, .82);
   backdrop-filter: blur(12px);
   z-index: 10;
 }
 
 .panel h1 { font-size: 16px; margin: 0 0 4px; }
 .panel h2 { font-size: 12px; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .08em; opacity: .72; }
-.panel p, .panel li { font-size: 12px; line-height: 1.4; color: #c9cdd2; }
+.panel p, .panel li { font-size: 12px; line-height: 1.4; color: #d8c9ec; }
 .panel .row { margin: 8px 0; }
 .panel label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
 .panel input[type="range"] { width: 100%; }
@@ -36,13 +41,13 @@ canvas { display: block; width: 100%; height: 100%; }
   margin-top: 6px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(255,255,255,.18);
-  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(216, 180, 254, .22);
+  background: rgba(139, 92, 246, .12);
   color: inherit;
 }
-.panel button:hover { background: rgba(255,255,255,.14); }
+.panel button:hover { background: rgba(217, 70, 239, .22); }
 .panel .value { font-variant-numeric: tabular-nums; opacity: .85; }
-.panel .group { padding-top: 4px; border-top: 1px solid rgba(255,255,255,.08); }
+.panel .group { padding-top: 4px; border-top: 1px solid rgba(216, 180, 254, .14); }
 .panel.hidden { display: none; }
 
 .hud {
@@ -52,10 +57,10 @@ canvas { display: block; width: 100%; height: 100%; }
   z-index: 9;
   padding: 8px 10px;
   border-radius: 9px;
-  background: rgba(8,10,12,.7);
+  background: rgba(22, 8, 38, .72);
   font-size: 11px;
-  color: #d8dce0;
+  color: #e5d7f6;
   line-height: 1.45;
   pointer-events: none;
 }
-.hud strong { color: white; }
+.hud strong { color: #f0abfc; }

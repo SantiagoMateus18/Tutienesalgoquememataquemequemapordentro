@@ -7,6 +7,36 @@
     <title>U3 · Forces Instrument</title>
   </head>
   <body>
+    <div id="audio-player" style="
+    position: fixed;
+    bottom: 600px;
+    left: 1200px;
+    z-index: 999;
+    background: rgba(0,0,0,0.6);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: sans-serif;
+    color: white;
+    font-size: 12px;
+  ">
+    <div style="margin-bottom: 6px;">🎵 LesAlpx</div>
+    <input type="file" id="audio-file-input" accept="audio/*" style="font-size: 11px; margin-bottom: 6px;" />
+    <br />
+    <audio id="audio-el" controls style="width: 260px;"></audio>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('audio-file-input');
+    const audioEl = document.getElementById('audio-el');
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        audioEl.src = url;
+      }
+    });
+  </script>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

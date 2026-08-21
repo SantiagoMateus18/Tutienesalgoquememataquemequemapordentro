@@ -34,7 +34,7 @@ async function main() {
 
   // THREE.JS MENTAL MODEL: scene + camera + renderer ---------------------
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#050607');
+  scene.background = new THREE.Color('#090313');
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 100);
   camera.position.set(0, 0, 11);
@@ -78,7 +78,12 @@ async function main() {
     }
   });
 
-  let paused = false;
+  let paused = true;
+  let lHeld = false;
+  let lStartedAt = 0;
+  let nextMiniExplosionAt = 0;
+  let largeExplosionTriggered = false;
+  let explosionFrames = 0;
   let mode = 'LAB';
   let panel;
   let savedRadialStrength = params.radialStrength.value;
@@ -144,33 +149,75 @@ async function main() {
   // BASELINE LIVE INSTRUMENT MAPPING -------------------------------------
   // Students are expected to redesign this mapping for their own instrument.
   addEventListener('keydown', (event) => {
-    //console.log('radial inverted', params.radialStrength.value);
-    if (event.repeat) return;
-    if (event.code === 'KeyP') setMode(mode === 'LAB' ? 'PERFORMANCE' : 'LAB');
-    if (event.code === 'KeyR') simulation.reset();
-    if (event.code === 'Digit1') applyPreset('inertia');
-    if (event.code === 'Digit2') applyPreset('wind');
-    if (event.code === 'Digit3') applyPreset('attract');
-    if (event.code === 'Digit4') applyPreset('repel');
-    if (event.code === 'Digit5') applyPreset('vortex');
+  if (event.repeat) return;
 
-    if (event.code === 'Space') {
-      event.preventDefault();
-      //savedRadialStrength = params.radialStrength.value || 2.0;
-      savedRadialStrength = params.radialStrength.value;
-      savedRadialEnabled = params.radialEnabled.value;
-      params.radialEnabled.value = 1;
-      params.radialStrength.value = -(savedRadialStrength || 2.0);
-      //console.log('radial inverted', params.radialStrength.value);
-    }
-  });
+  const handledKeys = [
+    'KeyP', 'KeyR', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
+    'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    'KeyQ', 'KeyE', 'KeyA', 'KeyD', 'KeyZ', 'KeyX', 'KeyW', 'KeyV',
+    'KeyU', 'KeyI', 'KeyO', 'KeyL', 'KeyF'
+  ];
 
-  addEventListener('keyup', (event) => {
-    if (event.code === 'Space') {
-      params.radialEnabled.value = savedRadialEnabled;
-      params.radialStrength.value = savedRadialStrength;
+  // Si la tecla es una de las nuestras, bloqueamos el comportamiento nativo
+  // del elemento que tenga el foco (slider, checkbox o botón del panel).
+  if (handledKeys.includes(event.code)) {
+    event.preventDefault();
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
     }
-  });
+  }
+
+  if (event.code === 'KeyP') setMode(mode === 'LAB' ? 'PERFORMANCE' : 'LAB');
+  if (event.code === 'KeyR') simulation.reset();
+  if (event.code === 'Digit1') applyPreset('inertia');
+  if (event.code === 'Digit2') applyPreset('wind');
+  if (event.code === 'Digit3') applyPreset('attract');
+  if (event.code === 'Digit4') applyPreset('repel');
+  if (event.code === 'Digit5') applyPreset('vortex');
+
+  if (event.code === 'Space') {
+    savedRadialStrength = params.radialStrength.value;
+    savedRadialEnabled = params.radialEnabled.value;
+    params.radialEnabled.value = 1;
+    params.radialStrength.value = -(savedRadialStrength || 2.0);
+  }
+
+  if (event.code === 'ArrowUp') params.radialStrength.value += 0.1;
+  if (event.code === 'ArrowDown') params.radialStrength.value -= 0.1;
+
+  if (event.code === 'ArrowRight') params.vortexStrength.value += 0.1;
+  if (event.code === 'ArrowLeft') params.vortexStrength.value -= 0.1;
+
+  if (event.code === 'KeyQ') params.dragCoefficient.value = Math.max(0, params.dragCoefficient.value - 0.01);
+  if (event.code === 'KeyE') params.dragCoefficient.value = Math.min(1, params.dragCoefficient.value + 0.01);
+
+  if (event.code === 'KeyA') params.wind.value.y -= 0.1;
+  if (event.code === 'KeyD') params.wind.value.y += 0.1;
+
+  if (event.code === 'KeyZ') params.particleSize.value = Math.max(0.005, params.particleSize.value - 0.002);
+  if (event.code === 'KeyX') params.particleSize.value = Math.min(0.1, params.particleSize.value + 0.002);
+
+  if (event.code === 'KeyW') params.windEnabled.value = params.windEnabled.value ? 0 : 1;
+  if (event.code === 'KeyV') params.vortexEnabled.value = params.vortexEnabled.value ? 0 : 1;
+
+  if (event.code === 'KeyL') {
+    lHeld = true;
+    lStartedAt = performance.now();
+    nextMiniExplosionAt = lStartedAt;
+    largeExplosionTriggered = false;
+  }
+  if (event.code === 'KeyF') paused = !paused;
+
+  panel?.refresh();
+});
+
+addEventListener('keyup', (event) => {
+  if (event.code === 'KeyL') lHeld = false;
+  if (event.code === 'Space') {
+    params.radialEnabled.value = savedRadialEnabled;
+    params.radialStrength.value = savedRadialStrength;
+  }
+});
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -182,7 +229,33 @@ async function main() {
 
   // FRAME LOOP ------------------------------------------------------------
   renderer.setAnimationLoop(() => {
-    if (!paused) simulation.stepSimulation();
+    const now = performance.now();
+    if (lHeld) {
+      const heldMilliseconds = now - lStartedAt;
+      if (heldMilliseconds >= 3000 && !largeExplosionTriggered) {
+        params.explosionRadius.value = 4.5;
+        params.explosionStrength.value = 28;
+        params.explosionActive.value = 1;
+        explosionFrames = 24;
+        largeExplosionTriggered = true;
+      } else if (heldMilliseconds < 3000 && now >= nextMiniExplosionAt) {
+        params.explosionRadius.value = 0.7;
+        params.explosionStrength.value = 16;
+        params.explosionActive.value = 1;
+        explosionFrames = 10;
+        nextMiniExplosionAt = now + 320;
+      }
+    }
+    if (explosionFrames > 0) {
+      explosionFrames -= 1;
+      if (explosionFrames === 0) params.explosionActive.value = 0;
+    }
+    if (!paused || params.motionBlend.value > 0) {
+      params.motionBlend.value = paused
+        ? Math.max(0, params.motionBlend.value - 0.012)
+        : Math.min(1, params.motionBlend.value + 0.012);
+      simulation.stepSimulation();
+    }
     orbit.update();
     renderer.render(scene, camera);
   });
