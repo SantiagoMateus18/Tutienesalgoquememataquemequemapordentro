@@ -3,6 +3,7 @@ import {
   Fn,
   If,
   color,
+  cos,
   hash,
   instanceIndex,
   instancedArray,
@@ -10,6 +11,7 @@ import {
   mix,
   mod,
   step,
+  sin,
   uint,
   uv,
   vec3,
@@ -37,7 +39,15 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
     const r2 = hash(i.add(uint(23)));
     const r3 = hash(i.add(uint(37)));
 
-    p.assign(vec3(r1, r2, r3).sub(0.5).mul(params.boundsSize.mul(0.45)));
+    const arm = r1.mul(10.0).floor();
+    const armAngle = arm.mul(0.6283185);
+    const radius = r2.sqrt().mul(params.boundsSize.mul(0.46));
+    const wave = sin(radius.mul(2.4).add(r3.mul(6.283185))).mul(0.22);
+    p.assign(vec3(
+      cos(armAngle).mul(radius),
+      sin(armAngle).mul(radius),
+      wave.add(r3.sub(0.5).mul(0.45))
+    ));
     v.assign(vec3(r4, r5, r6).sub(0.5).mul(params.initialSpeed));
   })().compute(count).setName('Initialize Particles');
 
@@ -47,6 +57,9 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
   const updateParticles = Fn(() => {
     const p = positionBuffer.element(instanceIndex);
     const v = velocityBuffer.element(instanceIndex);
+    const r1 = hash(instanceIndex.add(uint(11)));
+    const r2 = hash(instanceIndex.add(uint(23)));
+    const r3 = hash(instanceIndex.add(uint(37)));
 
     const dt = params.dt.mul(params.timeScale).mul(params.motionBlend);
     const force = vec3(0.0).toVar();
@@ -88,7 +101,34 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
       .mul(params.explosionStrength)
       .mul(explosionFalloff)
       .mul(params.explosionActive);
-    force.addAssign(explosionForce);
+    const arm = r1.mul(10.0).floor();
+    const baseAngle = arm.mul(0.6283185).add(r2.mul(0.18));
+    const baseRadius = r2.sqrt().mul(params.boundsSize.mul(0.44));
+    const rotatingAngle = baseAngle.add(params.astralTime.mul(0.9));
+    const pulseRadius = baseRadius.mul(
+      sin(params.astralTime.mul(2.2).add(r3.mul(6.283185)).abs()).mul(0.7).add(0.25)
+    );
+    const shurikenAngle = baseAngle.add(r3.sub(0.5).mul(0.24));
+    const shurikenRadius = baseRadius.mul(
+      sin(r2.mul(31.0).add(params.astralTime.mul(0.35)).abs().mul(0.55).add(0.45)
+    ));
+    const astralTarget = vec3(
+      cos(rotatingAngle).mul(baseRadius),
+      sin(rotatingAngle).mul(baseRadius),
+      sin(baseRadius.mul(2.4)).mul(0.35)
+    ).toVar();
+    If(params.shapeMode.equal(1.0), () => astralTarget.assign(vec3(
+      cos(baseAngle).mul(pulseRadius),
+      sin(baseAngle).mul(pulseRadius),
+      r3.sub(0.5).mul(pulseRadius)
+    )));
+    If(params.shapeMode.equal(2.0), () => astralTarget.assign(params.attractor.add(vec3(
+      cos(shurikenAngle).mul(shurikenRadius),
+      sin(shurikenAngle).mul(shurikenRadius),
+      sin(shurikenAngle.mul(3.0)).mul(0.28)
+    ))));
+    p.addAssign(astralTarget.sub(p).mul(0.035));
+    v.addAssign(explosionForce.mul(params.dt));
 
     // INTEGRATION ---------------------------------------------------------
     // Unit mass: a = F. Semi-implicit Euler: update v, then p.
@@ -109,7 +149,7 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
   // RENDER ---------------------------------------------------------------
   // Rendering does not recompute the physics. It consumes the GPU state.
   const material = new THREE.SpriteNodeMaterial({
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     depthWrite: false,
     transparent: true
   });
@@ -120,8 +160,8 @@ export function createSimulation({ renderer, scene, params, count = 131072 }) {
   material.colorNode = Fn(() => {
     const speed = velocityBuffer.toAttribute().length();
     const t = speed.div(params.maxSpeed).clamp(0.0, 1.0);
-    const slow = color('#8b5cf6');
-    const fast = color('#ff4fd8');
+    const slow = color('#6d28d9');
+    const fast = color('#f0abfc');
     return vec4(mix(slow, fast, t), 1.0);
   })();
 

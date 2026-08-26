@@ -34,12 +34,12 @@ async function main() {
 
   // THREE.JS MENTAL MODEL: scene + camera + renderer ---------------------
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#090313');
+  scene.background = null;
 
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 100);
   camera.position.set(0, 0, 11);
 
-  const renderer = new THREE.WebGPURenderer({ antialias: true });
+  const renderer = new THREE.WebGPURenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   mount.appendChild(renderer.domElement);
@@ -128,7 +128,7 @@ async function main() {
     attractorHelper.visible = lab;
     //orbit.enabled = lab;
     hud.innerHTML = lab
-      ? '<strong>LAB</strong> · P: performance · R: reset · 1–5: pruebas'
+      ? '<strong>LAB</strong> · P: performance · R: reset · 1–5: pruebas · F: iniciar'
       //: '<strong>PERFORMANCE</strong> · P: lab · espacio: invertir radial · puntero: atractor';
       : '';
   };
@@ -149,14 +149,18 @@ async function main() {
   // BASELINE LIVE INSTRUMENT MAPPING -------------------------------------
   // Students are expected to redesign this mapping for their own instrument.
   addEventListener('keydown', (event) => {
-  if (event.repeat) return;
-
   const handledKeys = [
     'KeyP', 'KeyR', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5',
-    'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    'KeyQ', 'KeyE', 'KeyA', 'KeyD', 'KeyZ', 'KeyX', 'KeyW', 'KeyV',
-    'KeyU', 'KeyI', 'KeyO', 'KeyL', 'KeyF'
+    'Space', 'ArrowUp', 'ArrowDown',
+    'KeyA', 'KeyD', 'KeyU', 'KeyI', 'KeyJ', 'KeyK', 'KeyN', 'KeyM',
+    'KeyC', 'KeyB', 'KeyL', 'KeyF'
   ];
+  const continuousKeys = [
+    'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyU', 'KeyI',
+    'KeyJ', 'KeyK', 'KeyN', 'KeyM'
+  ];
+
+  if (event.repeat && !continuousKeys.includes(event.code)) return;
 
   // Si la tecla es una de las nuestras, bloqueamos el comportamiento nativo
   // del elemento que tenga el foco (slider, checkbox o botón del panel).
@@ -185,20 +189,21 @@ async function main() {
   if (event.code === 'ArrowUp') params.radialStrength.value += 0.1;
   if (event.code === 'ArrowDown') params.radialStrength.value -= 0.1;
 
-  if (event.code === 'ArrowRight') params.vortexStrength.value += 0.1;
-  if (event.code === 'ArrowLeft') params.vortexStrength.value -= 0.1;
-
-  if (event.code === 'KeyQ') params.dragCoefficient.value = Math.max(0, params.dragCoefficient.value - 0.01);
-  if (event.code === 'KeyE') params.dragCoefficient.value = Math.min(1, params.dragCoefficient.value + 0.01);
-
   if (event.code === 'KeyA') params.wind.value.y -= 0.1;
   if (event.code === 'KeyD') params.wind.value.y += 0.1;
 
-  if (event.code === 'KeyZ') params.particleSize.value = Math.max(0.005, params.particleSize.value - 0.002);
-  if (event.code === 'KeyX') params.particleSize.value = Math.min(0.1, params.particleSize.value + 0.002);
+  if (event.code === 'KeyU') params.shapeMode.value = 0;
+  if (event.code === 'KeyI') params.shapeMode.value = 1;
+  if (event.code === 'KeyO') params.shapeMode.value = 2;
 
-  if (event.code === 'KeyW') params.windEnabled.value = params.windEnabled.value ? 0 : 1;
-  if (event.code === 'KeyV') params.vortexEnabled.value = params.vortexEnabled.value ? 0 : 1;
+  if (event.code === 'KeyJ') params.vortexStrength.value = Math.max(-8, params.vortexStrength.value - 0.1);
+  if (event.code === 'KeyK') params.vortexStrength.value = Math.min(8, params.vortexStrength.value + 0.1);
+
+  if (event.code === 'KeyN') params.particleSize.value = Math.max(0.005, params.particleSize.value - 0.002);
+  if (event.code === 'KeyM') params.particleSize.value = Math.min(0.1, params.particleSize.value + 0.002);
+
+  if (event.code === 'KeyC') params.radialEnabled.value = params.radialEnabled.value ? 0 : 1;
+  if (event.code === 'KeyB') params.vortexEnabled.value = params.vortexEnabled.value ? 0 : 1;
 
   if (event.code === 'KeyL') {
     lHeld = true;
@@ -230,6 +235,7 @@ addEventListener('keyup', (event) => {
   // FRAME LOOP ------------------------------------------------------------
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    params.astralTime.value = now * 0.001;
     if (lHeld) {
       const heldMilliseconds = now - lStartedAt;
       if (heldMilliseconds >= 3000 && !largeExplosionTriggered) {
@@ -250,7 +256,7 @@ addEventListener('keyup', (event) => {
       explosionFrames -= 1;
       if (explosionFrames === 0) params.explosionActive.value = 0;
     }
-    if (!paused || params.motionBlend.value > 0) {
+    if (!paused || params.motionBlend.value > 0 || explosionFrames > 0) {
       params.motionBlend.value = paused
         ? Math.max(0, params.motionBlend.value - 0.012)
         : Math.min(1, params.motionBlend.value + 0.012);

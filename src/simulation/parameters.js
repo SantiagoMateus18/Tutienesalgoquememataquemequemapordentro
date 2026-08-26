@@ -12,6 +12,8 @@ export function createParameters() {
     boundsSize: uniform(10.0),
     particleSize: uniform(0.035),
     motionBlend: uniform(0.0),
+    shapeMode: uniform(0.0),
+    astralTime: uniform(0.0),
     explosionRadius: uniform(0.0),
     explosionStrength: uniform(0.0),
     explosionActive: uniform(0.0),

@@ -61,7 +61,18 @@ npm run preview
 - `P`: LAB / PERFORMANCE.
 - `R`: reset.
 - `F`: inicia o detiene el movimiento gradualmente.
+- `U`: gira las ráfagas entre sí.
+- `I`: fusiona y expande las ráfagas.
+- `O`: forma un shuriken alrededor del cursor.
+- `L`: genera mini explosiones en el cursor y una grande después de 3 segundos.
 - `1..5`: escenarios de exploración.
+- `ArrowUp/Down`: sube o baja la fuerza radial.
+- `A/D`: sube o baja el viento vertical.
+- `U/I`: ralentiza o acelera el tiempo.
+- `J/K`: reduce o aumenta el vórtice.
+- `N/M`: reduce o aumenta el tamaño de las partículas.
+- `C`: activa o desactiva la fuerza radial.
+- `B`: activa o desactiva el vórtice.
 - Mantén `L` para generar mini explosiones en el cursor; después de 3 segundos produce una explosión mayor.
 - puntero: mueve el atractor sobre el plano Z=0.
 - espacio (PERFORMANCE): invierte temporalmente el signo de la fuerza radial.
